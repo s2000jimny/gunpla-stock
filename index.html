@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#121417" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>GUNPLA STOCK - ガンプラ在庫管理</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bgMain: '#121417',
+            bgCard: '#1c1f24',
+            bgInput: '#16181d',
+            borderSubtle: '#2d3139',
+            accentGold: '#eab308',
+            accentGoldHover: '#ca8a04',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* カスタムスクロールバーとモバイル最適化 */
+    body {
+      background-color: #121417;
+      color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* セレクトボックスの矢印カスタマイズ */
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1rem;
+      padding-right: 2.25rem;
+    }
+
+    /* モーダルアニメーション */
+    .modal-backdrop {
+      transition: opacity 0.2s ease-out;
+    }
+    .modal-panel {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease-out;
+    }
+
+    /* 2行制限ユーティリティ */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-12 select-none sm:select-auto">
+
+  <!-- メインコンテナ -->
+  <div class="max-w-5xl mx-auto px-3.5 sm:px-6 pt-5">
+
+    <!-- ヘッダー -->
+    <header class="mb-4 flex items-start justify-between">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-wider text-white font-['Inter']">
+          GUNPLA STOCK
+        </h1>
+        <p class="text-xs sm:text-sm text-gray-400 mt-0.5">ガンプラ在庫管理・製作メモ</p>
+      </div>
+      <button id="btn-install-help" type="button" class="text-xs text-gray-400 hover:text-amber-400 border border-[#2d3139] bg-[#1c1f24] px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
+        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+        <span>アプリ化</span>
+      </button>
+    </header>
+
+    <!-- 上部アクションボタン群 -->
+    <section class="flex flex-wrap gap-2 mb-4">
+      <button id="btn-snap-box" type="button"
+        class="bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-500 hover:to-yellow-600 active:scale-[0.98] text-gray-950 font-extrabold text-sm px-4 py-2.5 rounded-xl shadow-md shadow-amber-500/20 flex items-center gap-1.5 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        <span>箱を撮って登録</span>
+      </button>
+      <input type="file" id="input-snap-camera" accept="image/*" capture="environment" class="hidden" />
+
+      <button id="btn-open-add" type="button"
+        class="bg-[#23272f] hover:bg-[#2c313b] active:scale-[0.98] text-amber-400 border border-amber-400/40 font-bold text-sm px-3.5 py-2.5 rounded-xl flex items-center gap-1 transition">
+        <span class="text-base leading-none">+</span>
+        <span>手動登録</span>
+      </button>
+
+      <button id="btn-open-ai-settings" type="button"
+        class="bg-[#23272f] hover:bg-[#2c313b] active:scale-[0.98] text-gray-200 border border-[#2d3139] font-medium text-sm px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition">
+        <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-gray-500"></span>
+        <span>AI設定</span>
+      </button>
+
+      <button id="btn-export-csv" type="button"
+        class="bg-[#23272f] hover:bg-[#2c313b] active:scale-[0.98] text-gray-200 border border-[#2d3139] font-medium text-sm px-3.5 py-2.5 rounded-xl transition">
+        CSV出力
+      </button>
+
+      <button id="btn-backup" type="button"
+        class="bg-[#23272f] hover:bg-[#2c313b] active:scale-[0.98] text-gray-200 border border-[#2d3139] font-medium text-sm px-3.5 py-2.5 rounded-xl transition">
+        バックアップ
+      </button>
+
+      <button id="btn-restore" type="button"
+        class="bg-[#23272f] hover:bg-[#2c313b] active:scale-[0.98] text-gray-200 border border-[#2d3139] font-medium text-sm px-3.5 py-2.5 rounded-xl transition">
+        復元
+      </button>
+      <input type="file" id="input-restore-file" accept=".json,application/json" class="hidden" />
+
+      <button id="btn-open-master" type="button"
+        class="bg-[#23272f] hover:bg-[#2c313b] active:scale-[0.98] text-gray-200 border border-[#2d3139] font-medium text-sm px-3.5 py-2.5 rounded-xl transition">
+        カテゴリー・グレード
+      </button>
+    </section>
+
+    <!-- 検索・フィルター・ソート -->
+    <section class="space-y-2.5 mb-4">
+      <!-- キーワード検索 -->
+      <div class="relative">
+        <input type="search" id="search-input"
+          placeholder="商品名・JANコード・製作メモで検索"
+          class="w-full bg-[#16181d] text-gray-100 placeholder-gray-500 text-sm px-3.5 py-3 pr-10 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400 transition" />
+        <button id="btn-clear-search" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <!-- 2x2 フィルター＆ソートグリッド -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <select id="filter-series" aria-label="作品で絞り込み"
+          class="w-full bg-[#16181d] text-gray-200 text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400">
+          <option value="">すべての作品</option>
+        </select>
+
+        <select id="filter-grade" aria-label="グレードで絞り込み"
+          class="w-full bg-[#16181d] text-gray-200 text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400">
+          <option value="">すべてのグレード</option>
+        </select>
+
+        <select id="filter-status" aria-label="状態で絞り込み"
+          class="w-full bg-[#16181d] text-gray-200 text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400">
+          <option value="">すべての状態</option>
+          <option value="未製作">未製作</option>
+          <option value="製作中">製作中</option>
+          <option value="完成">完成</option>
+        </select>
+
+        <select id="sort-order" aria-label="並び順"
+          class="w-full bg-[#16181d] text-gray-200 text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400">
+          <option value="newest">登録が新しい順</option>
+          <option value="oldest">登録が古い順</option>
+          <option value="price_desc">価格が高い順</option>
+          <option value="price_asc">価格が安い順</option>
+          <option value="name_asc">商品名順</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- サマリー表示バー -->
+    <section class="flex flex-wrap items-baseline justify-between gap-2 mb-3.5 px-0.5">
+      <div class="flex items-baseline gap-3 text-xs sm:text-sm text-gray-300">
+        <span>登録 <strong id="summary-count" class="text-white text-base font-bold">0</strong>点</span>
+        <span>全在庫 <strong id="summary-stock" class="text-white text-base font-bold">0</strong>点</span>
+        <span>合計 <strong id="summary-total" class="text-amber-400 text-base sm:text-lg font-extrabold font-['Inter']">0</strong><span class="text-amber-400 font-bold">円</span></span>
+      </div>
+      <div id="filter-active-badge" class="hidden text-xs text-amber-400/90">
+        絞り込み表示中
+      </div>
+    </section>
+
+    <!-- 商品グリッド一覧 (スマホ2列 / PC3〜4列) -->
+    <main id="item-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- JavaScriptでカードを生成 -->
+    </main>
+
+    <!-- 空状態メッセージ -->
+    <div id="empty-state" class="hidden text-center py-16 px-4 bg-[#1c1f24] rounded-2xl border border-[#2d3139] mt-2">
+      <svg class="w-12 h-12 mx-auto text-gray-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+      </svg>
+      <p class="text-gray-300 font-medium text-sm mb-1">該当するプラモデルが見つかりません</p>
+      <p class="text-gray-500 text-xs mb-4">「+ 商品を登録」から新しいキットを追加するか、検索条件を変更してください。</p>
+      <button id="btn-reset-filters" type="button" class="text-xs bg-[#23272f] text-amber-400 border border-[#2d3139] px-4 py-2 rounded-lg hover:bg-[#2c313b] transition">
+        検索・絞り込みをリセット
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル1: 商品登録・編集モーダル -->
+  <!-- ========================================== -->
+  <div id="modal-item" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-[#1c1f24] w-full max-w-lg max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[#2d3139] flex flex-col shadow-2xl overflow-hidden">
+      <!-- モーダルヘッダー -->
+      <div class="px-4 py-3.5 border-b border-[#2d3139] flex items-center justify-between bg-[#181b20]">
+        <h2 id="modal-item-title" class="text-base font-bold text-white">商品を登録</h2>
+        <button type="button" data-close-modal="modal-item" class="text-gray-400 hover:text-white p-1.5 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <!-- フォーム本体 (スクロール可能) -->
+      <form id="form-item" class="p-4 overflow-y-auto space-y-4 text-sm">
+        <input type="hidden" id="field-id" />
+
+        <!-- APIキー未設定時の案内バナー (箱撮影時のみ表示) -->
+        <div id="ai-unconfigured-banner" class="hidden bg-amber-500/10 border border-amber-400/40 rounded-xl p-3 flex items-start justify-between gap-2.5">
+          <div class="text-xs text-amber-200 leading-relaxed">
+            <strong class="text-amber-400">AI自動入力が未設定です：</strong><br/>
+            「AI設定」で無料のGemini APIキーを登録すると、次回から箱を撮るだけで商品名・作品・グレード・価格が自動入力されます。
+          </div>
+          <button type="button" id="btn-banner-open-ai" class="shrink-0 bg-amber-400 text-gray-950 font-bold text-xs px-2.5 py-1.5 rounded-lg">
+            設定する
+          </button>
+        </div>
+
+        <!-- 商品名 -->
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1">商品名 <span class="text-amber-400">*</span></label>
+          <input type="text" id="field-name" required placeholder="例：HGUC 1/144 ザクI / RG νガンダム"
+            class="w-full bg-[#121417] text-white px-3.5 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <!-- 作品カテゴリー & グレード -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-medium text-gray-300">作品カテゴリー</label>
+              <button type="button" id="btn-quick-add-series" class="text-[11px] text-amber-400 hover:underline">+ 新規追加</button>
+            </div>
+            <select id="field-series"
+              class="w-full bg-[#121417] text-white px-3 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400">
+            </select>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-medium text-gray-300">グレード</label>
+              <button type="button" id="btn-quick-add-grade" class="text-[11px] text-amber-400 hover:underline">+ 新規追加</button>
+            </div>
+            <select id="field-grade"
+              class="w-full bg-[#121417] text-white px-3 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400">
+            </select>
+          </div>
+        </div>
+
+        <!-- 製作状態・在庫数・購入価格 -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1">製作状態</label>
+            <select id="field-status"
+              class="w-full bg-[#121417] text-white px-2.5 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400">
+              <option value="未製作">未製作</option>
+              <option value="製作中">製作中</option>
+              <option value="完成">完成</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1">在庫数</label>
+            <input type="number" id="field-quantity" min="0" max="999" value="1"
+              class="w-full bg-[#121417] text-white px-3 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1">価格 (円)</label>
+            <input type="number" id="field-price" min="0" step="1" placeholder="1320"
+              class="w-full bg-[#121417] text-white px-3 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <!-- 製作メモ (ユーザー要望機能) -->
+        <div>
+          <label class="block text-xs font-medium text-amber-400 mb-1 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+            <span>製作メモ（塗装レシピ・改造・進捗など）</span>
+          </label>
+          <textarea id="field-memo" rows="3"
+            placeholder="例：フレームはメカサフヘヴィ、外装はつや消し仕上げ。水転写デカール貼付予定。合わせ目消し済み。"
+            class="w-full bg-[#121417] text-white placeholder-gray-600 px-3.5 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400 leading-relaxed"></textarea>
+        </div>
+
+        <!-- 画像登録 (最大3枚・メイン表示切替対応) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-medium text-gray-300">画像登録（最大3枚・一覧表示を選択可）</label>
+            <span id="image-count-label" class="text-xs text-gray-400">0 / 3枚</span>
+          </div>
+
+          <!-- 画像プレビュー枠 3スロット -->
+          <div id="image-slots-container" class="grid grid-cols-3 gap-2.5 mb-2">
+            <!-- JSで動的描画 -->
+          </div>
+
+          <input type="file" id="field-images-input" accept="image/*" multiple class="hidden" />
+          <button type="button" id="btn-add-images"
+            class="w-full py-2.5 px-3 rounded-xl border border-dashed border-[#3b414c] bg-[#16181d] hover:border-amber-400 text-gray-300 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <span>カメラで撮影 / アルバムから画像を追加</span>
+          </button>
+          <p class="text-[11px] text-gray-500 mt-1">※画像は自動で軽量化保存されます。登録後「メイン」を押すと一覧の表紙を完成写真などに変更できます。</p>
+        </div>
+
+        <!-- JANコード (任意) -->
+        <div>
+          <label class="block text-xs font-medium text-gray-400 mb-1">JANコード / 保管場所メモ（任意）</label>
+          <input type="text" id="field-jan" placeholder="例：4573102554512 / クローゼット上段"
+            class="w-full bg-[#121417] text-white placeholder-gray-600 px-3.5 py-2 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400 text-xs" />
+        </div>
+
+        <!-- 保存・キャンセルボタン -->
+        <div class="pt-2 flex gap-2.5 sticky bottom-0 bg-[#1c1f24] pb-1">
+          <button type="button" data-close-modal="modal-item"
+            class="flex-1 py-3 rounded-xl bg-[#23272f] text-gray-300 font-medium border border-[#2d3139] hover:bg-[#2c313b] transition">
+            キャンセル
+          </button>
+          <button type="submit"
+            class="flex-2 w-2/3 py-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-950 font-bold shadow-lg shadow-amber-500/10 transition">
+            保存する
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル2: 詳細表示モーダル (写真切替 & 製作メモ全文) -->
+  <!-- ========================================== -->
+  <div id="modal-detail" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-[#1c1f24] w-full max-w-lg max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-[#2d3139] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#2d3139] flex items-center justify-between bg-[#181b20]">
+        <span id="detail-badge-status" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-700 text-gray-200">未製作</span>
+        <button type="button" data-close-modal="modal-detail" class="text-gray-400 hover:text-white p-1.5 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4">
+        <!-- メイン拡大画像 -->
+        <div class="relative bg-[#121417] rounded-xl overflow-hidden border border-[#2d3139] aspect-square max-h-72 mx-auto flex items-center justify-center">
+          <img id="detail-main-img" src="" alt="キット画像" class="w-full h-full object-contain hidden" />
+          <div id="detail-no-img" class="text-gray-600 flex flex-col items-center">
+            <svg class="w-12 h-12 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            <span class="text-xs">画像未登録</span>
+          </div>
+        </div>
+
+        <!-- サムネイル一覧（複数枚ある場合） -->
+        <div id="detail-thumbs" class="flex justify-center gap-2.5"></div>
+
+        <!-- キット情報 -->
+        <div>
+          <h3 id="detail-name" class="text-lg font-bold text-white leading-snug"></h3>
+          <p id="detail-sub" class="text-xs text-gray-400 mt-1"></p>
+          <div class="flex items-center gap-4 mt-2.5 text-sm">
+            <span class="text-gray-300">在庫: <strong id="detail-qty" class="text-white"></strong>個</span>
+            <span class="text-gray-300">価格: <strong id="detail-price" class="text-amber-400"></strong>円</span>
+          </div>
+          <p id="detail-jan" class="text-xs text-gray-500 mt-1.5 hidden"></p>
+        </div>
+
+        <!-- 製作メモ全文表示エリア -->
+        <div class="bg-[#121417] rounded-xl p-3.5 border border-[#2d3139]">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-amber-400 mb-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+            <span>製作メモ</span>
+          </div>
+          <p id="detail-memo" class="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed"></p>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-[#2d3139] bg-[#181b20] flex gap-2.5">
+        <button type="button" data-close-modal="modal-detail" class="flex-1 py-2.5 rounded-xl bg-[#23272f] text-gray-300 text-sm font-medium border border-[#2d3139]">
+          閉じる
+        </button>
+        <button type="button" id="btn-detail-edit" class="flex-1 py-2.5 rounded-xl bg-amber-400 text-gray-950 text-sm font-bold">
+          編集・メモ追記
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル3: カテゴリー・グレード管理 (画像2枚目準拠) -->
+  <!-- ========================================== -->
+  <div id="modal-master" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-[#1c1f24] w-full max-w-lg max-h-[90vh] rounded-t-2xl sm:rounded-2xl border border-[#2d3139] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-[#2d3139] flex items-center justify-between bg-[#181b20]">
+        <h2 class="text-base font-bold text-white">カテゴリー・グレード管理</h2>
+        <button type="button" data-close-modal="modal-master" class="text-gray-400 hover:text-white p-1.5 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-6">
+        <!-- 作品カテゴリー管理 -->
+        <div>
+          <label class="block text-xs font-bold text-gray-300 mb-2">作品カテゴリーを追加</label>
+          <div class="flex gap-2 mb-3">
+            <input type="text" id="input-new-series" placeholder="例：機動戦士ガンダムSEED"
+              class="flex-1 bg-[#121417] text-white placeholder-gray-500 text-sm px-3.5 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400" />
+            <button type="button" id="btn-add-series"
+              class="bg-[#23272f] hover:bg-[#2e333d] text-white font-medium text-sm px-4 py-2.5 rounded-xl border border-[#2d3139] shrink-0 transition">
+              追加
+            </button>
+          </div>
+          <ul id="list-series" class="divide-y divide-[#2d3139]/60 max-h-60 overflow-y-auto pr-1">
+            <!-- JSで生成 -->
+          </ul>
+        </div>
+
+        <hr class="border-[#2d3139]" />
+
+        <!-- グレード管理 -->
+        <div>
+          <label class="block text-xs font-bold text-gray-300 mb-2">グレードを追加</label>
+          <div class="flex gap-2 mb-3">
+            <input type="text" id="input-new-grade" placeholder="例：RG ・ MGEX"
+              class="flex-1 bg-[#121417] text-white placeholder-gray-500 text-sm px-3.5 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400" />
+            <button type="button" id="btn-add-grade"
+              class="bg-[#23272f] hover:bg-[#2e333d] text-white font-medium text-sm px-4 py-2.5 rounded-xl border border-[#2d3139] shrink-0 transition">
+              追加
+            </button>
+          </div>
+          <ul id="list-grade" class="divide-y divide-[#2d3139]/60 max-h-60 overflow-y-auto pr-1">
+            <!-- JSで生成 -->
+          </ul>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-[#2d3139] bg-[#181b20]">
+        <button type="button" data-close-modal="modal-master" class="w-full py-2.5 rounded-xl bg-amber-400 text-gray-950 font-bold text-sm">
+          完了
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル4: Androidホーム画面追加ガイド -->
+  <!-- ========================================== -->
+  <div id="modal-help" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+    <div class="bg-[#1c1f24] w-full max-w-md rounded-2xl border border-[#2d3139] p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">スマホアプリとして使う方法</h3>
+        <button type="button" data-close-modal="modal-help" class="text-gray-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="text-xs sm:text-sm text-gray-300 space-y-2.5 leading-relaxed">
+        <p><strong class="text-amber-400">Android (Chrome) の場合：</strong></p>
+        <ol class="list-decimal list-inside space-y-1.5 text-gray-300">
+          <li>このHTMLファイルを公開URL（Netlify DropやGitHub Pages等）で開きます。</li>
+          <li>Chrome右上のメニュー（<strong>⋮</strong>）をタップします。</li>
+          <li>「<strong>アプリをインストール</strong>」または「<strong>ホーム画面に追加</strong>」を選択すると、アプリアイコンが作成され全画面で起動できます。</li>
+        </ol>
+        <div class="bg-[#121417] p-3 rounded-xl border border-[#2d3139] text-xs text-gray-400">
+          ※データはスマホ本体（ブラウザ内）に保存されるため、機種変更時やキャッシュ削除前には必ず上部の「<strong>バックアップ</strong>」ボタンから保存してください。
+        </div>
+      </div>
+      <button type="button" data-close-modal="modal-help" class="w-full py-2.5 rounded-xl bg-amber-400 text-gray-950 font-bold text-sm">
+        わかりました
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル5: Gemini AI設定モーダル -->
+  <!-- ========================================== -->
+  <div id="modal-ai-settings" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-[#1c1f24] w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-[#2d3139] p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-[#2d3139] pb-3">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <span>AI自動登録設定 (Gemini API)</span>
+        </h3>
+        <button type="button" data-close-modal="modal-ai-settings" class="text-gray-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block text-xs font-bold text-gray-300 mb-1">Gemini APIキー</label>
+          <input type="password" id="input-gemini-key" placeholder="AIzaSy..."
+            class="w-full bg-[#121417] text-white px-3.5 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400 font-mono text-xs" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-300 mb-1">使用モデル</label>
+          <select id="select-gemini-model"
+            class="w-full bg-[#121417] text-white px-3 py-2.5 rounded-xl border border-[#2d3139] focus:outline-none focus:border-amber-400 text-xs">
+            <option value="gemini-2.5-flash">gemini-2.5-flash（高速・推奨）</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro（高精度）</option>
+          </select>
+        </div>
+
+        <div class="bg-[#121417] p-3.5 rounded-xl border border-[#2d3139] text-xs text-gray-300 space-y-1.5 leading-relaxed">
+          <p class="font-bold text-amber-400">無料APIキーの取得方法：</p>
+          <ol class="list-decimal list-inside space-y-1 text-gray-400">
+            <li>Googleの「<strong>Google AI Studio</strong>（aistudio.google.com）」にGoogleアカウントでログインします。</li>
+            <li>「<strong>Get API key</strong>」→「<strong>Create API key</strong>」を押して発行されたキーをコピーします。</li>
+            <li>上の入力欄に貼り付けて保存してください。</li>
+          </ol>
+          <p class="text-[11px] text-gray-500 pt-1">※APIキーはお使いのスマホ内（localStorage）のみに保存され、外部サーバーへ送信されることはありません。</p>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" id="btn-clear-ai-key" class="py-2.5 px-3 rounded-xl bg-[#23272f] text-red-400 text-xs font-medium border border-red-500/30">
+          キー削除
+        </button>
+        <button type="button" id="btn-save-ai-settings" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-950 font-bold text-sm">
+          設定を保存
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- AI解析中ローディングオーバーレイ -->
+  <!-- ========================================== -->
+  <div id="overlay-ai-loading" class="fixed inset-0 z-[65] hidden flex flex-col items-center justify-center bg-black/85 backdrop-blur-sm p-6 text-center">
+    <div class="w-14 h-14 border-4 border-amber-400/30 border-t-amber-400 rounded-full animate-spin mb-4"></div>
+    <p class="text-base sm:text-lg font-bold text-white mb-1">AIがガンプラの箱を解析中...</p>
+    <p class="text-xs text-gray-400">機体名・作品・グレード・価格を自動判定しています</p>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- カスタム確認ダイアログ (confirm()の代替) -->
+  <!-- ========================================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-black/80 p-4">
+    <div class="bg-[#1c1f24] w-full max-w-sm rounded-2xl border border-[#2d3139] p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-white">確認</h3>
+      <p id="confirm-message" class="text-sm text-gray-300 leading-relaxed"></p>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" id="btn-confirm-cancel" class="flex-1 py-2.5 rounded-xl bg-[#23272f] text-gray-300 text-sm font-medium border border-[#2d3139]">
+          キャンセル
+        </button>
+        <button type="button" id="btn-confirm-ok" class="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-bold">
+          実行する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-body" class="bg-gray-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full border border-amber-400/50 shadow-xl flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+      <span id="toast-text">保存しました</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- アプリケーションロジック (IndexedDB + UI) -->
+  <!-- ========================================== -->
+  <script>
+    /**
+     * PWA用動的マニフェスト & アプリアイコン生成
+     */
+    (function setupPWA() {
+      // アプリアイコン(SVG)をCanvas経由でPNG DataURL化して登録
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="110" fill="#181b20"/>
+        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#f3f4f6" font-family="sans-serif" font-weight="800" font-size="290">G</text>
+      </svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconUrl;
+      document.head.appendChild(appleIcon);
+
+      const manifest = {
+        name: 'GUNPLA STOCK - ガンプラ在庫管理',
+        short_name: 'GUNPLA STOCK',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#121417',
+        theme_color: '#121417',
+        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+    })();
+
+    /**
+     * デフォルトデータ定義
+     */
+    const DEFAULT_SERIES = [
+      '機動戦士ガンダム',
+      '機動戦士Zガンダム',
+      '機動戦士ガンダムZZ',
+      '機動戦士ガンダム 逆襲のシャア',
+      '機動戦士ガンダムSEED',
+      '聖戦士ダンバイン',
+      '超時空要塞マクロス',
+      'コードギアス'
+    ];
+
+    const DEFAULT_GRADES = [
+      'HG',
+      'HGUC',
+      'RG',
+      'MG',
+      'MGEX',
+      'PG',
+      'EG',
+      'FULL MECHANICS'
+    ];
+
+    // 初回起動時のサンプルデータ（ユーザー操作確認用）
+    function createSampleItems() {
+      const makeSampleSvg = (title, color1, color2) => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${color1}"/><stop offset="100%" stop-color="${color2}"/></linearGradient></defs>
+          <rect width="400" height="400" fill="url(#g)"/>
+          <circle cx="200" cy="175" r="70" fill="rgba(255,255,255,0.12)"/>
+          <text x="50%" y="52%" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="28">${title}</text>
+          <text x="50%" y="62%" text-anchor="middle" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="14">SAMPLE IMAGE</text>
+        </svg>`;
+        return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+      };
+
+      const now = Date.now();
+      return [
+        {
+          id: 'sample-1',
+          name: 'ザクI',
+          series: '機動戦士ガンダム',
+          grade: 'HGUC',
+          status: '未製作',
+          quantity: 1,
+          price: 1320,
+          jan: '4573102554512',
+          memo: '旧ザク特有のショルダーアーマーの合わせ目消し予定。モノアイはHアイズに変更したい。',
+          images: [makeSampleSvg('ZAKU I', '#2d4a36', '#18242c')],
+          mainImageIndex: 0,
+          createdAt: now - 3000
+        },
+        {
+          id: 'sample-2',
+          name: 'ガウェイン',
+          series: 'コードギアス',
+          grade: 'HG',
+          status: '製作中',
+          quantity: 1,
+          price: 6050,
+          jan: '',
+          memo: 'グロスインジェクションの黒を活かして、金パーツのみスターブライトゴールドで再塗装中。',
+          images: [makeSampleSvg('GAWAIN', '#3b331d', '#14151a')],
+          mainImageIndex: 0,
+          createdAt: now - 2000
+        },
+        {
+          id: 'sample-3',
+          name: 'νガンダム',
+          series: '機動戦士ガンダム 逆襲のシャア',
+          grade: 'RG',
+          status: '完成',
+          quantity: 1,
+          price: 4620,
+          jan: '4573102578426',
+          memo: '水転写デカール貼付＋つや消しトップコート仕上げ。フィン・ファンネルの保持力強化済み。',
+          images: [makeSampleSvg('RX-93 ν GUNDAM', '#26334d', '#151922')],
+          mainImageIndex: 0,
+          createdAt: now - 1000
+        }
+      ];
+    }
+
+    /**
+     * IndexedDB ストレージラッパー（大量データ＆画像保存に最適）
+     */
+    const DB_NAME = 'GunplaStockDB';
+    const DB_VERSION = 1;
+    let dbInstance = null;
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        if (dbInstance) return resolve(dbInstance);
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('items')) {
+            db.createObjectStore('items', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('meta')) {
+            db.createObjectStore('meta', { keyPath: 'key' });
+          }
+        };
+        request.onsuccess = (e) => {
+          dbInstance = e.target.result;
+          resolve(dbInstance);
+        };
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function dbGetAllItems() {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('items', 'readonly');
+        const req = tx.objectStore('items').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbPutItem(item) {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('items', 'readwrite');
+        tx.objectStore('items').put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbDeleteItem(id) {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('items', 'readwrite');
+        tx.objectStore('items').delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbGetMeta(key) {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('meta', 'readonly');
+        const req = tx.objectStore('meta').get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbSetMeta(key, value) {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put({ key, value });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbReplaceAll(items, seriesList, gradeList) {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(['items', 'meta'], 'readwrite');
+        const itemStore = tx.objectStore('items');
+        itemStore.clear();
+        items.forEach(item => itemStore.put(item));
+
+        const metaStore = tx.objectStore('meta');
+        metaStore.put({ key: 'seriesList', value: seriesList });
+        metaStore.put({ key: 'gradeList', value: gradeList });
+        metaStore.put({ key: 'initialized', value: true });
+
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    /**
+     * アプリ状態管理
+     */
+    const state = {
+      items: [],
+      seriesList: [],
+      gradeList: [],
+      editingImages: [],      // フォーム編集中のBase64配列 (最大3枚)
+      editingMainIndex: 0,    // メイン表示画像のインデックス
+      currentDetailId: null
+    };
+
+    /**
+     * 画像の自動リサイズ＆圧縮 (230件×3枚でも高速動作させるため)
+     */
+    function compressImageFile(file, maxSize = 640, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+            if (width > height) {
+              if (width > maxSize) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              }
+            } else {
+              if (height > maxSize) {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = event.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /**
+     * UI通知・カスタム確認ダイアログ
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = message;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2600);
+    }
+
+    function showConfirm(title, message, okText = '削除する', okColorClass = 'bg-red-500 hover:bg-red-600') {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('modal-confirm');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        const btnOk = document.getElementById('btn-confirm-ok');
+        const btnCancel = document.getElementById('btn-confirm-cancel');
+
+        btnOk.textContent = okText;
+        btnOk.className = `flex-1 py-2.5 rounded-xl text-white text-sm font-bold ${okColorClass}`;
+        modal.classList.remove('hidden');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          btnOk.onclick = null;
+          btnCancel.onclick = null;
+          resolve(result);
+        };
+        btnOk.onclick = () => cleanup(true);
+        btnCancel.onclick = () => cleanup(false);
+      });
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    /**
+     * プルダウン選択肢の更新
+     */
+    function refreshDropdowns() {
+      const filterSeries = document.getElementById('filter-series');
+      const filterGrade = document.getElementById('filter-grade');
+      const fieldSeries = document.getElementById('field-series');
+      const fieldGrade = document.getElementById('field-grade');
+
+      const curFilterSeries = filterSeries.value;
+      const curFilterGrade = filterGrade.value;
+
+      // フィルター用
+      filterSeries.innerHTML = '<option value="">すべての作品</option>' +
+        state.seriesList.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      filterSeries.value = state.seriesList.includes(curFilterSeries) ? curFilterSeries : '';
+
+      filterGrade.innerHTML = '<option value="">すべてのグレード</option>' +
+        state.gradeList.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+      filterGrade.value = state.gradeList.includes(curFilterGrade) ? curFilterGrade : '';
+
+      // 登録・編集フォーム用
+      fieldSeries.innerHTML = state.seriesList.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      fieldGrade.innerHTML = state.gradeList.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+    }
+
+    /**
+     * カテゴリー・グレード管理モーダル内のリスト描画
+     */
+    function renderMasterLists() {
+      const ulSeries = document.getElementById('list-series');
+      ulSeries.innerHTML = state.seriesList.map((s, idx) => `
+        <li class="py-2.5 flex items-center justify-between gap-2">
+          <span class="text-sm text-gray-200 truncate">${escapeHtml(s)}</span>
+          <button type="button" data-del-series="${idx}"
+            class="px-3 py-1.5 rounded-lg border border-red-500/40 text-red-400 hover:bg-red-500/10 text-xs font-medium shrink-0 transition">
+            削除
+          </button>
+        </li>
+      `).join('');
+
+      const ulGrade = document.getElementById('list-grade');
+      ulGrade.innerHTML = state.gradeList.map((g, idx) => `
+        <li class="py-2.5 flex items-center justify-between gap-2">
+          <span class="text-sm text-gray-200 truncate">${escapeHtml(g)}</span>
+          <button type="button" data-del-grade="${idx}"
+            class="px-3 py-1.5 rounded-lg border border-red-500/40 text-red-400 hover:bg-red-500/10 text-xs font-medium shrink-0 transition">
+            削除
+          </button>
+        </li>
+      `).join('');
+    }
+
+    /**
+     * フォーム内の画像スロット(3枠)描画
+     */
+    function renderFormImageSlots() {
+      const container = document.getElementById('image-slots-container');
+      const countLabel = document.getElementById('image-count-label');
+      const addBtn = document.getElementById('btn-add-images');
+
+      countLabel.textContent = `${state.editingImages.length} / 3枚`;
+      addBtn.disabled = state.editingImages.length >= 3;
+      addBtn.classList.toggle('opacity-40', state.editingImages.length >= 3);
+
+      let html = '';
+      for (let i = 0; i < 3; i++) {
+        const imgSrc = state.editingImages[i];
+        if (imgSrc) {
+          const isMain = state.editingMainIndex === i;
+          html += `
+            <div class="relative aspect-square rounded-xl overflow-hidden border-2 ${isMain ? 'border-amber-400' : 'border-[#2d3139]'} bg-[#121417] group">
+              <img src="${imgSrc}" class="w-full h-full object-cover" alt="登録画像${i + 1}" />
+              <!-- 削除ボタン -->
+              <button type="button" data-remove-img="${i}"
+                class="absolute top-1 right-1 bg-black/75 text-white rounded-full p-1 hover:bg-red-500 transition" title="削除">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+              </button>
+              <!-- メイン切替ボタン -->
+              <button type="button" data-set-main="${i}"
+                class="absolute bottom-1 left-1 right-1 text-[10px] font-bold py-0.5 rounded text-center transition ${isMain ? 'bg-amber-400 text-gray-950' : 'bg-black/75 text-gray-200 hover:bg-amber-400/80 hover:text-gray-950'}">
+                ${isMain ? '★ メイン表示' : 'メインにする'}
+              </button>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="aspect-square rounded-xl border border-dashed border-[#2d3139] bg-[#121417]/60 flex flex-col items-center justify-center text-gray-600 text-[11px]">
+              <span>枠 ${i + 1}</span>
+            </div>
+          `;
+        }
+      }
+      container.innerHTML = html;
+    }
+
+    /**
+     * メイン在庫一覧のフィルタリング・ソート・描画
+     */
+    function renderInventory() {
+      const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+      const seriesFilter = document.getElementById('filter-series').value;
+      const gradeFilter = document.getElementById('filter-grade').value;
+      const statusFilter = document.getElementById('filter-status').value;
+      const sortOrder = document.getElementById('sort-order').value;
+
+      // クリアボタン表示制御
+      document.getElementById('btn-clear-search').classList.toggle('hidden', keyword.length === 0);
+
+      const isFiltering = !!(keyword || seriesFilter || gradeFilter || statusFilter);
+      document.getElementById('filter-active-badge').classList.toggle('hidden', !isFiltering);
+
+      // 絞り込み
+      let filtered = state.items.filter(item => {
+        if (seriesFilter && item.series !== seriesFilter) return false;
+        if (gradeFilter && item.grade !== gradeFilter) return false;
+        if (statusFilter && item.status !== statusFilter) return false;
+        if (keyword) {
+          const target = `${item.name} ${item.jan || ''} ${item.memo || ''} ${item.series} ${item.grade}`.toLowerCase();
+          if (!target.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      // ソート
+      filtered.sort((a, b) => {
+        if (sortOrder === 'newest') return (b.createdAt || 0) - (a.createdAt || 0);
+        if (sortOrder === 'oldest') return (a.createdAt || 0) - (b.createdAt || 0);
+        if (sortOrder === 'price_desc') return (Number(b.price) || 0) - (Number(a.price) || 0);
+        if (sortOrder === 'price_asc') return (Number(a.price) || 0) - (Number(b.price) || 0);
+        if (sortOrder === 'name_asc') return a.name.localeCompare(b.name, 'ja');
+        return 0;
+      });
+
+      // サマリー計算（絞り込み結果に基づく合計を表示）
+      const totalItems = filtered.length;
+      const totalStock = filtered.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+      const totalPrice = filtered.reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.quantity) || 0)), 0);
+
+      document.getElementById('summary-count').textContent = totalItems.toLocaleString();
+      document.getElementById('summary-stock').textContent = totalStock.toLocaleString();
+      document.getElementById('summary-total').textContent = totalPrice.toLocaleString();
+
+      const grid = document.getElementById('item-grid');
+      const emptyState = document.getElementById('empty-state');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(item => {
+        const images = Array.isArray(item.images) ? item.images : [];
+        const mainIdx = (item.mainImageIndex >= 0 && item.mainImageIndex < images.length) ? item.mainImageIndex : 0;
+        const coverImg = images[mainIdx] || null;
+        const qty = Number(item.quantity) || 0;
+        const price = Number(item.price) || 0;
+
+        // ステータス色分け
+        let statusColor = 'text-gray-400';
+        if (item.status === '製作中') statusColor = 'text-amber-400 font-medium';
+        if (item.status === '完成') statusColor = 'text-emerald-400 font-medium';
+
+        return `
+          <article class="bg-[#1c1f24] rounded-2xl border border-[#2d3139] overflow-hidden flex flex-col justify-between shadow-md hover:border-gray-600 transition">
+            <div>
+              <!-- 画像エリア (タップで詳細モーダル表示) -->
+              <div data-open-detail="${item.id}" class="relative aspect-square bg-[#121417] cursor-pointer overflow-hidden group">
+                ${coverImg
+                  ? `<img src="${coverImg}" alt="${escapeHtml(item.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />`
+                  : `<div class="w-full h-full flex flex-col items-center justify-center text-gray-600">
+                      <svg class="w-10 h-10 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                      <span class="text-[11px]">NO IMAGE</span>
+                    </div>`
+                }
+
+                <!-- 複数画像インジケーター -->
+                ${images.length > 1
+                  ? `<span class="absolute bottom-2 right-2 bg-black/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-md border border-white/10">
+                      ${mainIdx + 1}/${images.length}枚
+                    </span>`
+                  : ''
+                }
+
+                <!-- 在庫2個以上バッジ -->
+                ${qty > 1
+                  ? `<span class="absolute top-2 right-2 bg-amber-400 text-gray-950 text-xs font-extrabold px-2 py-0.5 rounded-md shadow">
+                      ×${qty}
+                    </span>`
+                  : ''
+                }
+              </div>
+
+              <!-- テキスト情報エリア -->
+              <div data-open-detail="${item.id}" class="p-3 pb-2 cursor-pointer">
+                <h3 class="font-bold text-white text-sm sm:text-base leading-snug line-clamp-2 mb-1">
+                  ${escapeHtml(item.name)}
+                </h3>
+                <p class="text-[11px] sm:text-xs text-gray-400 truncate">
+                  ${escapeHtml(item.series)}・${escapeHtml(item.grade)}
+                </p>
+                <p class="text-[11px] sm:text-xs text-gray-400 mt-0.5">
+                  <span class="${statusColor}">${escapeHtml(item.status)}</span>・${price.toLocaleString()}円
+                </p>
+
+                <!-- 製作メモ プレビュー -->
+                ${item.memo
+                  ? `<div class="mt-2 bg-[#14161a] border border-[#2d3139] rounded-lg px-2 py-1.5 flex items-start gap-1.5">
+                      <svg class="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                      <p class="text-[11px] text-gray-300 line-clamp-2 leading-tight">${escapeHtml(item.memo)}</p>
+                    </div>`
+                  : ''
+                }
+              </div>
+            </div>
+
+            <!-- 編集・削除ボタン -->
+            <div class="px-3 pb-3 pt-1.5 grid grid-cols-2 gap-2">
+              <button type="button" data-edit-item="${item.id}"
+                class="py-2 rounded-xl bg-[#23272f] hover:bg-[#2e333d] active:scale-95 text-gray-200 text-xs font-medium border border-[#2d3139] transition">
+                編集
+              </button>
+              <button type="button" data-delete-item="${item.id}"
+                class="py-2 rounded-xl bg-[#1c1f24] hover:bg-red-500/15 active:scale-95 text-red-400 text-xs font-medium border border-red-500/40 transition">
+                削除
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 新規登録 / 編集モーダルを開く
+     */
+    function openItemForm(item = null, options = {}) {
+      const form = document.getElementById('form-item');
+      form.reset();
+
+      const banner = document.getElementById('ai-unconfigured-banner');
+      if (options.showAiBanner) {
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      if (item) {
+        document.getElementById('modal-item-title').textContent = options.isAiDraft ? 'AI解析結果の確認・登録' : '商品を編集';
+        document.getElementById('field-id').value = item.id || '';
+        document.getElementById('field-name').value = item.name || '';
+        document.getElementById('field-series').value = item.series || state.seriesList[0] || '';
+        document.getElementById('field-grade').value = item.grade || state.gradeList[0] || '';
+        document.getElementById('field-status').value = item.status || '未製作';
+        document.getElementById('field-quantity').value = item.quantity ?? 1;
+        document.getElementById('field-price').value = item.price ?? '';
+        document.getElementById('field-memo').value = item.memo || '';
+        document.getElementById('field-jan').value = item.jan || '';
+        state.editingImages = Array.isArray(item.images) ? [...item.images] : [];
+        state.editingMainIndex = item.mainImageIndex || 0;
+      } else {
+        document.getElementById('modal-item-title').textContent = '商品を登録';
+        document.getElementById('field-id').value = '';
+        document.getElementById('field-status').value = '未製作';
+        document.getElementById('field-quantity').value = 1;
+        document.getElementById('field-price').value = '';
+        document.getElementById('field-memo').value = '';
+        document.getElementById('field-jan').value = '';
+        state.editingImages = [];
+        state.editingMainIndex = 0;
+      }
+
+      renderFormImageSlots();
+      openModal('modal-item');
+    }
+
+    /**
+     * Gemini API 連携設定と箱画像解析ロジック
+     */
+    const AI_KEY_STORAGE = 'gunpla_gemini_api_key';
+    const AI_MODEL_STORAGE = 'gunpla_gemini_model';
+
+    function updateAiStatusIndicator() {
+      const key = localStorage.getItem(AI_KEY_STORAGE);
+      const dot = document.getElementById('ai-status-dot');
+      if (dot) {
+        dot.className = key
+          ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]'
+          : 'w-2 h-2 rounded-full bg-gray-500';
+      }
+    }
+
+    async function analyzeBoxWithGemini(base64DataUrl, apiKey, model) {
+      const base64Body = base64DataUrl.split(',')[1];
+      const mimeType = base64DataUrl.substring(base64DataUrl.indexOf(':') + 1, base64DataUrl.indexOf(';')) || 'image/jpeg';
+
+      const prompt = `あなたはガンプラ・プラモデルの専門家です。添付されたプラモデルの箱（パッケージ）の画像を解析し、以下のJSON形式のみで回答してください（Markdownのコードブロックや説明文は一切不要です）。
+
+既存の作品カテゴリーリスト: ${JSON.stringify(state.seriesList)}
+既存のグレードリスト: ${JSON.stringify(state.gradeList)}
+
+出力JSON仕様:
+{
+  "name": "正式なキット名（例: HGUC 1/144 RX-78-2 ガンダム や RG νガンダム など、スケールや型番が箱にあれば含める）",
+  "series": "作品名（可能な限り上記の既存作品カテゴリーリストから最も一致するものを選び、該当がなければ正式な作品名を日本語で記載）",
+  "grade": "グレード（HG, HGUC, RG, MG, PG, EG, SD, MGEX, FULL MECHANICS, RE/100 など、既存グレードリストに合う表記）",
+  "price": バンダイの標準定価（日本円の整数値、不明な場合は0）,
+  "jan": "箱に13桁のJANバーコード数字が写っていればその数字、写っていなければ空文字",
+  "memo_hint": "箱から読み取れる特徴やスケール・限定版情報があれば簡潔な1行メモ、なければ空文字"
+}`;
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64Body } }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `APIエラー (${response.status})`);
+      }
+
+      const result = await response.json();
+      const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const cleanedJson = rawText.replace(/```json\s*|```/g, '').trim();
+      return JSON.parse(cleanedJson);
+    }
+
+    /**
+     * 詳細表示モーダルを開く
+     */
+    function openDetailModal(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      state.currentDetailId = itemId;
+
+      const badge = document.getElementById('detail-badge-status');
+      badge.textContent = item.status;
+      badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full ' + (
+        item.status === '完成' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' :
+        item.status === '製作中' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' :
+        'bg-gray-700 text-gray-200'
+      );
+
+      document.getElementById('detail-name').textContent = item.name;
+      document.getElementById('detail-sub').textContent = `${item.series} ・ ${item.grade}`;
+      document.getElementById('detail-qty').textContent = item.quantity ?? 1;
+      document.getElementById('detail-price').textContent = (Number(item.price) || 0).toLocaleString();
+
+      const janEl = document.getElementById('detail-jan');
+      if (item.jan) {
+        janEl.textContent = `JAN / 保管場所: ${item.jan}`;
+        janEl.classList.remove('hidden');
+      } else {
+        janEl.classList.add('hidden');
+      }
+
+      const memoEl = document.getElementById('detail-memo');
+      if (item.memo && item.memo.trim()) {
+        memoEl.textContent = item.memo;
+        memoEl.classList.remove('text-gray-500', 'italic');
+      } else {
+        memoEl.textContent = '製作メモはまだ登録されていません。「編集・メモ追記」から記録できます。';
+        memoEl.classList.add('text-gray-500', 'italic');
+      }
+
+      // 画像表示制御
+      const images = Array.isArray(item.images) ? item.images : [];
+      const mainImg = document.getElementById('detail-main-img');
+      const noImg = document.getElementById('detail-no-img');
+      const thumbs = document.getElementById('detail-thumbs');
+
+      if (images.length > 0) {
+        const startIdx = (item.mainImageIndex >= 0 && item.mainImageIndex < images.length) ? item.mainImageIndex : 0;
+        mainImg.src = images[startIdx];
+        mainImg.classList.remove('hidden');
+        noImg.classList.add('hidden');
+
+        if (images.length > 1) {
+          thumbs.innerHTML = images.map((src, idx) => `
+            <button type="button" data-detail-thumb="${idx}"
+              class="w-14 h-14 rounded-lg overflow-hidden border-2 ${idx === startIdx ? 'border-amber-400' : 'border-[#2d3139]'} transition">
+              <img src="${src}" class="w-full h-full object-cover" />
+            </button>
+          `).join('');
+        } else {
+          thumbs.innerHTML = '';
+        }
+      } else {
+        mainImg.classList.add('hidden');
+        noImg.classList.remove('hidden');
+        thumbs.innerHTML = '';
+      }
+
+      openModal('modal-detail');
+    }
+
+    /**
+     * HTMLエスケープ処理
+     */
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * CSV出力機能 (Excel文字化け防止のBOM付きUTF-8)
+     */
+    function exportCSV() {
+      if (state.items.length === 0) {
+        showToast('出力するデータがありません');
+        return;
+      }
+      const headers = ['商品名', '作品カテゴリー', 'グレード', '製作状態', '在庫数', '単価(円)', '小計(円)', 'JANコード/保管場所', '製作メモ', '登録日時'];
+      const rows = state.items.map(item => {
+        const qty = Number(item.quantity) || 0;
+        const price = Number(item.price) || 0;
+        const dateStr = item.createdAt ? new Date(item.createdAt).toLocaleString('ja-JP') : '';
+        return [
+          item.name,
+          item.series,
+          item.grade,
+          item.status,
+          qty,
+          price,
+          qty * price,
+          item.jan || '',
+          item.memo || '',
+          dateStr
+        ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      downloadBlob(blob, `GUNPLA_STOCK_${dateTag}.csv`);
+      showToast('CSVファイルを出力しました');
+    }
+
+    /**
+     * JSONバックアップ出力機能 (画像含む全データ保存)
+     */
+    function exportBackup() {
+      const backupData = {
+        app: 'GUNPLA STOCK',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        seriesList: state.seriesList,
+        gradeList: state.gradeList,
+        items: state.items
+      };
+      const blob = new Blob([JSON.stringify(backupData)], { type: 'application/json' });
+      const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      downloadBlob(blob, `gunpla_stock_backup_${dateTag}.json`);
+      showToast('バックアップを保存しました');
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /**
+     * イベントリスナー登録と初期化
+     */
+    async function initApp() {
+      try {
+        const initialized = await dbGetMeta('initialized');
+        if (!initialized) {
+          state.seriesList = [...DEFAULT_SERIES];
+          state.gradeList = [...DEFAULT_GRADES];
+          state.items = createSampleItems();
+          await dbReplaceAll(state.items, state.seriesList, state.gradeList);
+        } else {
+          state.seriesList = (await dbGetMeta('seriesList')) || [...DEFAULT_SERIES];
+          state.gradeList = (await dbGetMeta('gradeList')) || [...DEFAULT_GRADES];
+          state.items = await dbGetAllItems();
+        }
+      } catch (err) {
+        console.error('DB初期化エラー:', err);
+        state.seriesList = [...DEFAULT_SERIES];
+        state.gradeList = [...DEFAULT_GRADES];
+        state.items = createSampleItems();
+      }
+
+      refreshDropdowns();
+      renderInventory();
+      updateAiStatusIndicator();
+
+      // モーダル閉じる共通ボタン
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+
+      // 新規登録ボタン
+      document.getElementById('btn-open-add').addEventListener('click', () => openItemForm(null));
+
+      // AI設定モーダル関連
+      const openAiSettingsModal = () => {
+        document.getElementById('input-gemini-key').value = localStorage.getItem(AI_KEY_STORAGE) || '';
+        document.getElementById('select-gemini-model').value = localStorage.getItem(AI_MODEL_STORAGE) || 'gemini-2.5-flash';
+        openModal('modal-ai-settings');
+      };
+
+      document.getElementById('btn-open-ai-settings').addEventListener('click', openAiSettingsModal);
+      document.getElementById('btn-banner-open-ai').addEventListener('click', () => {
+        closeModal('modal-item');
+        openAiSettingsModal();
+      });
+
+      document.getElementById('btn-save-ai-settings').addEventListener('click', () => {
+        const key = document.getElementById('input-gemini-key').value.trim();
+        const model = document.getElementById('select-gemini-model').value;
+        if (key) {
+          localStorage.setItem(AI_KEY_STORAGE, key);
+        } else {
+          localStorage.removeItem(AI_KEY_STORAGE);
+        }
+        localStorage.setItem(AI_MODEL_STORAGE, model);
+        updateAiStatusIndicator();
+        closeModal('modal-ai-settings');
+        showToast(key ? 'AI設定を保存しました' : 'APIキーをクリアしました');
+      });
+
+      document.getElementById('btn-clear-ai-key').addEventListener('click', () => {
+        localStorage.removeItem(AI_KEY_STORAGE);
+        document.getElementById('input-gemini-key').value = '';
+        updateAiStatusIndicator();
+        showToast('APIキーを削除しました');
+      });
+
+      // 「📷 箱を撮って登録」カメラ起動＆AI自動解析フロー
+      const snapCameraInput = document.getElementById('input-snap-camera');
+      document.getElementById('btn-snap-box').addEventListener('click', () => {
+        snapCameraInput.click();
+      });
+
+      snapCameraInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        snapCameraInput.value = '';
+        if (!file) return;
+
+        const apiKey = localStorage.getItem(AI_KEY_STORAGE);
+        const model = localStorage.getItem(AI_MODEL_STORAGE) || 'gemini-2.5-flash';
+
+        try {
+          // 保存用（軽量）とAI解析用（高精細1024px）を生成
+          const storageImg = await compressImageFile(file, 640, 0.78);
+
+          if (!apiKey) {
+            // APIキー未設定時は写真を1枚目にセットして手動入力フォームを開く
+            openItemForm({
+              name: '',
+              series: state.seriesList[0] || '',
+              grade: state.gradeList[0] || '',
+              status: '未製作',
+              quantity: 1,
+              price: '',
+              memo: '',
+              jan: '',
+              images: [storageImg],
+              mainImageIndex: 0
+            }, { showAiBanner: true });
+            showToast('箱の写真をセットしました');
+            return;
+          }
+
+          // AI解析実行
+          const overlay = document.getElementById('overlay-ai-loading');
+          overlay.classList.remove('hidden');
+
+          const aiImg = await compressImageFile(file, 1024, 0.85);
+          const parsed = await analyzeBoxWithGemini(aiImg, apiKey, model);
+
+          overlay.classList.add('hidden');
+
+          // 検出された作品名・グレードがマスターに無ければ自動追加
+          let detectedSeries = (parsed.series || '').trim();
+          if (detectedSeries && !state.seriesList.includes(detectedSeries)) {
+            state.seriesList.push(detectedSeries);
+            await dbSetMeta('seriesList', state.seriesList);
+            refreshDropdowns();
+          }
+
+          let detectedGrade = (parsed.grade || '').trim();
+          if (detectedGrade && !state.gradeList.includes(detectedGrade)) {
+            state.gradeList.push(detectedGrade);
+            await dbSetMeta('gradeList', state.gradeList);
+            refreshDropdowns();
+          }
+
+          openItemForm({
+            name: parsed.name || '',
+            series: detectedSeries || state.seriesList[0] || '',
+            grade: detectedGrade || state.gradeList[0] || '',
+            status: '未製作',
+            quantity: 1,
+            price: parsed.price > 0 ? parsed.price : '',
+            memo: parsed.memo_hint || '',
+            jan: parsed.jan || '',
+            images: [storageImg],
+            mainImageIndex: 0
+          }, { isAiDraft: true });
+
+          showToast('AI解析完了！内容を確認して保存してください');
+        } catch (err) {
+          document.getElementById('overlay-ai-loading').classList.add('hidden');
+          console.error('AI解析エラー:', err);
+          // エラー時も撮影した写真は保持して手動入力へフォールバック
+          const fallbackImg = await compressImageFile(file, 640, 0.78).catch(() => null);
+          openItemForm({
+            images: fallbackImg ? [fallbackImg] : [],
+            mainImageIndex: 0
+          });
+          showToast(`AI解析に失敗しました: ${err.message}`);
+        }
+      });
+
+      // アプリ化ガイドボタン
+      document.getElementById('btn-install-help').addEventListener('click', () => openModal('modal-help'));
+
+      // 検索・フィルター・ソート即時反映
+      document.getElementById('search-input').addEventListener('input', renderInventory);
+      document.getElementById('btn-clear-search').addEventListener('click', () => {
+        document.getElementById('search-input').value = '';
+        renderInventory();
+      });
+      document.getElementById('filter-series').addEventListener('change', renderInventory);
+      document.getElementById('filter-grade').addEventListener('change', renderInventory);
+      document.getElementById('filter-status').addEventListener('change', renderInventory);
+      document.getElementById('sort-order').addEventListener('change', renderInventory);
+
+      document.getElementById('btn-reset-filters').addEventListener('click', () => {
+        document.getElementById('search-input').value = '';
+        document.getElementById('filter-series').value = '';
+        document.getElementById('filter-grade').value = '';
+        document.getElementById('filter-status').value = '';
+        renderInventory();
+      });
+
+      // カード一覧のクリック委譲（詳細・編集・削除）
+      document.getElementById('item-grid').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('[data-edit-item]');
+        if (editBtn) {
+          const item = state.items.find(i => i.id === editBtn.dataset.editItem);
+          if (item) openItemForm(item);
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-delete-item]');
+        if (delBtn) {
+          const item = state.items.find(i => i.id === delBtn.dataset.deleteItem);
+          if (!item) return;
+          const ok = await showConfirm('商品の削除', `「${item.name}」を在庫リストから削除しますか？`);
+          if (ok) {
+            await dbDeleteItem(item.id);
+            state.items = state.items.filter(i => i.id !== item.id);
+            renderInventory();
+            showToast('削除しました');
+          }
+          return;
+        }
+
+        const detailTarget = e.target.closest('[data-open-detail]');
+        if (detailTarget) {
+          openDetailModal(detailTarget.dataset.openDetail);
+        }
+      });
+
+      // 詳細モーダル内のサムネイル切替＆編集ボタン
+      document.getElementById('detail-thumbs').addEventListener('click', (e) => {
+        const thumbBtn = e.target.closest('[data-detail-thumb]');
+        if (!thumbBtn) return;
+        const idx = Number(thumbBtn.dataset.detailThumb);
+        const item = state.items.find(i => i.id === state.currentDetailId);
+        if (!item || !item.images[idx]) return;
+        document.getElementById('detail-main-img').src = item.images[idx];
+        document.querySelectorAll('[data-detail-thumb]').forEach((b, i) => {
+          b.classList.toggle('border-amber-400', i === idx);
+          b.classList.toggle('border-[#2d3139]', i !== idx);
+        });
+      });
+
+      document.getElementById('btn-detail-edit').addEventListener('click', () => {
+        closeModal('modal-detail');
+        const item = state.items.find(i => i.id === state.currentDetailId);
+        if (item) openItemForm(item);
+      });
+
+      // 画像追加処理
+      const imgInput = document.getElementById('field-images-input');
+      document.getElementById('btn-add-images').addEventListener('click', () => {
+        if (state.editingImages.length >= 3) {
+          showToast('画像は最大3枚まで登録できます');
+          return;
+        }
+        imgInput.click();
+      });
+
+      imgInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+
+        const remain = 3 - state.editingImages.length;
+        const targets = files.slice(0, remain);
+
+        showToast('画像を処理中...');
+        for (const file of targets) {
+          try {
+            const compressed = await compressImageFile(file);
+            state.editingImages.push(compressed);
+          } catch (err) {
+            console.error(err);
+          }
+        }
+        imgInput.value = '';
+        renderFormImageSlots();
+        showToast('画像を追加しました');
+      });
+
+      // 画像スロット操作（削除・メイン表示設定）
+      document.getElementById('image-slots-container').addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('[data-remove-img]');
+        if (removeBtn) {
+          const idx = Number(removeBtn.dataset.removeImg);
+          state.editingImages.splice(idx, 1);
+          if (state.editingMainIndex >= state.editingImages.length) {
+            state.editingMainIndex = Math.max(0, state.editingImages.length - 1);
+          }
+          renderFormImageSlots();
+          return;
+        }
+
+        const mainBtn = e.target.closest('[data-set-main]');
+        if (mainBtn) {
+          state.editingMainIndex = Number(mainBtn.dataset.setMain);
+          renderFormImageSlots();
+        }
+      });
+
+      // フォーム内のクイックカテゴリー・グレード追加
+      document.getElementById('btn-quick-add-series').addEventListener('click', () => {
+        closeModal('modal-item');
+        renderMasterLists();
+        openModal('modal-master');
+        document.getElementById('input-new-series').focus();
+      });
+      document.getElementById('btn-quick-add-grade').addEventListener('click', () => {
+        closeModal('modal-item');
+        renderMasterLists();
+        openModal('modal-master');
+        document.getElementById('input-new-grade').focus();
+      });
+
+      // 商品保存フォーム送信
+      document.getElementById('form-item').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const idInput = document.getElementById('field-id').value;
+        const name = document.getElementById('field-name').value.trim();
+        if (!name) return;
+
+        const existing = idInput ? state.items.find(i => i.id === idInput) : null;
+        const itemData = {
+          id: existing ? existing.id : 'kit-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          name,
+          series: document.getElementById('field-series').value || '未分類',
+          grade: document.getElementById('field-grade').value || 'その他',
+          status: document.getElementById('field-status').value,
+          quantity: Math.max(0, parseInt(document.getElementById('field-quantity').value, 10) || 0),
+          price: Math.max(0, parseInt(document.getElementById('field-price').value, 10) || 0),
+          memo: document.getElementById('field-memo').value.trim(),
+          jan: document.getElementById('field-jan').value.trim(),
+          images: [...state.editingImages],
+          mainImageIndex: state.editingMainIndex,
+          createdAt: existing ? existing.createdAt : Date.now(),
+          updatedAt: Date.now()
+        };
+
+        await dbPutItem(itemData);
+        if (existing) {
+          const idx = state.items.findIndex(i => i.id === existing.id);
+          state.items[idx] = itemData;
+        } else {
+          state.items.unshift(itemData);
+        }
+
+        closeModal('modal-item');
+        renderInventory();
+        showToast(existing ? '更新しました' : '登録しました');
+      });
+
+      // カテゴリー・グレード管理モーダル
+      document.getElementById('btn-open-master').addEventListener('click', () => {
+        renderMasterLists();
+        openModal('modal-master');
+      });
+
+      document.getElementById('btn-add-series').addEventListener('click', async () => {
+        const input = document.getElementById('input-new-series');
+        const val = input.value.trim();
+        if (!val) return;
+        if (state.seriesList.includes(val)) {
+          showToast('すでに登録されています');
+          return;
+        }
+        state.seriesList.push(val);
+        await dbSetMeta('seriesList', state.seriesList);
+        input.value = '';
+        renderMasterLists();
+        refreshDropdowns();
+        showToast('作品カテゴリーを追加しました');
+      });
+
+      document.getElementById('btn-add-grade').addEventListener('click', async () => {
+        const input = document.getElementById('input-new-grade');
+        const val = input.value.trim();
+        if (!val) return;
+        if (state.gradeList.includes(val)) {
+          showToast('すでに登録されています');
+          return;
+        }
+        state.gradeList.push(val);
+        await dbSetMeta('gradeList', state.gradeList);
+        input.value = '';
+        renderMasterLists();
+        refreshDropdowns();
+        showToast('グレードを追加しました');
+      });
+
+      document.getElementById('list-series').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-del-series]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.delSeries);
+        const targetName = state.seriesList[idx];
+        const ok = await showConfirm('カテゴリー削除', `「${targetName}」をリストから削除しますか？`);
+        if (ok) {
+          state.seriesList.splice(idx, 1);
+          await dbSetMeta('seriesList', state.seriesList);
+          renderMasterLists();
+          refreshDropdowns();
+          showToast('削除しました');
+        }
+      });
+
+      document.getElementById('list-grade').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-del-grade]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.delGrade);
+        const targetName = state.gradeList[idx];
+        const ok = await showConfirm('グレード削除', `「${targetName}」をリストから削除しますか？`);
+        if (ok) {
+          state.gradeList.splice(idx, 1);
+          await dbSetMeta('gradeList', state.gradeList);
+          renderMasterLists();
+          refreshDropdowns();
+          showToast('削除しました');
+        }
+      });
+
+      // CSV出力・バックアップ・復元
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-backup').addEventListener('click', exportBackup);
+
+      const restoreInput = document.getElementById('input-restore-file');
+      document.getElementById('btn-restore').addEventListener('click', () => restoreInput.click());
+      restoreInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (!Array.isArray(data.items)) throw new Error('Invalid format');
+
+          const ok = await showConfirm(
+            'データの復元',
+            `バックアップファイル（${data.items.length}件）を読み込みます。現在のデータは上書きされますがよろしいですか？`,
+            '復元する',
+            'bg-amber-500 hover:bg-amber-600 text-gray-950'
+          );
+          if (ok) {
+            state.items = data.items;
+            state.seriesList = Array.isArray(data.seriesList) ? data.seriesList : [...DEFAULT_SERIES];
+            state.gradeList = Array.isArray(data.gradeList) ? data.gradeList : [...DEFAULT_GRADES];
+            await dbReplaceAll(state.items, state.seriesList, state.gradeList);
+            refreshDropdowns();
+            renderInventory();
+            showToast('データを復元しました');
+          }
+        } catch (err) {
+          showToast('バックアップファイルの読み込みに失敗しました');
+        } finally {
+          restoreInput.value = '';
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
